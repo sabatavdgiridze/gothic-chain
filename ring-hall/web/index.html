@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring hall builder</title>
+<meta name="claude:search" content="An interactive 3D model of a Gothic hall on a circular plan: sexpartite rib vaults on annular bays, built block by block, over a controllable arc angle and number of storeys. Timber floors and a trussed-rafter roof follow Viollet-le-Duc, an Art Deco zig-zag stair stands at one end, and piers, ribs and arches share one polygonal section.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8e6e1);--mute:light-dark(#5b606b,#a3a7b0);--rule:light-dark(#dcdde1,#2a2f38);--panel:light-dark(#f3f2ef,#161a21);--acc:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#5fa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Iowan Old Style","Times New Roman",serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(4vw,16px) 6px;max-width:1400px;margin:auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 6px;font-weight:600}
+header p{margin:0;color:var(--mute);max-width:72ch}
+main{max-width:1400px;margin:auto;padding:10px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;background:var(--panel);border-radius:10px;overflow:hidden}
+#view{display:block;width:100%;height:min(70vh,640px);touch-action:none}
+@media(max-width:900px){#view{height:min(56vh,460px)}}
+#hud{position:absolute;left:12px;top:10px;font-size:14px;color:var(--mute);pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);background:var(--panel)}
+.build{padding:10px 14px 14px;border-top:1px solid var(--rule)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.build input[type=range]{flex:1 1 180px;height:36px;accent-color:var(--acc)}
+.btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:7px 12px;min-height:40px;font-size:15px;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stageName{font-weight:600}
+aside section{border-top:2px solid var(--ink);padding:10px 0 16px}
+aside h2{font-size:18px;margin:0 0 8px;font-weight:600}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
+select{width:100%;min-height:42px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);font-size:16px}
+aside input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
+.secs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.secs figure{margin:0;background:var(--panel);border-radius:8px;padding:6px;text-align:center}
+.secs svg{width:100%;height:110px}
+.secs figcaption{font-size:13px;color:var(--mute)}
+.grp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:6px 10px;min-height:38px;font-size:14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+small{color:var(--mute);font-size:14px;display:block;line-height:1.4}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--rule)}
+th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.warn{color:var(--acc)}
+</style>
+<header>
+<h1>Ring hall builder</h1>
+<p>Sexpartite vaults bent round a circle. Piers, ribs and arches share one polygonal section, floors and roof are timber, and a zig-zag stair closes one end.</p>
+</header>
+<main>
+<div>
+<div id="stage">
+<canvas id="view" aria-label="3D model of the ring hall"></canvas>
+<div id="load">Loading blocks…</div>
+<div class="build">
+<div class="row"><button class="btn" id="play" type="button">Build</button><input id="step" type="range" min="0" max="1" step="0.001" value="1" aria-label="Construction progress"><span id="stageName"></span></div>
+<small id="stageInfo"></small>
+<div class="row" style="margin-top:8px"><button class="btn" data-v="out" type="button">Outside</button><button class="btn" data-v="stair" type="button">Stair</button><button class="btn" data-v="in" type="button">Under the vault</button><button class="btn" data-v="floor" type="button">Under a floor</button><button class="btn" data-v="top" type="button">From above</button></div>
+</div>
+</div>
+</div>
+<aside>
+<section>
+<h2>Plan and height</h2>
+<label for="bays">Arc angle: <span id="baysV"></span></label>
+<input id="bays" type="range" min="1" step="1">
+<label for="storeys">Storeys: <span id="storeysV"></span></label>
+<input id="storeys" type="range" min="1" max="5" step="1">
+<label>Top ceiling</label>
+<div class="seg" id="top"><button type="button" data-t="vault">Sexpartite vault</button><button type="button" data-t="open">Open timber roof</button></div>
+<small style="margin-top:8px">The arc grows one double bay at a time. Lower storeys have timber floors; the stair climbs to the top floor.</small>
+</section>
+<section>
+<h2>Section and courses</h2>
+<div class="secs" style="grid-template-columns:110px 1fr;align-items:center">
+<figure><svg id="secSvg" viewBox="-0.4 -0.4 0.8 0.8"></svg></figure>
+<div><label for="sec" style="margin-top:0">One section for piers, ribs and arches</label><select id="sec"></select></div>
+</div>
+<small style="margin-top:8px" id="secNote"></small>
+<label for="camber">Course camber of the vault webs: <span id="camV"></span></label>
+<input id="camber" type="range" min="0" step="1" value="0">
+</section>
+<section>
+<h2>Show and hide</h2>
+<div class="grp" id="groups"></div>
+</section>
+<section>
+<h2>Figures</h2>
+<table id="figs"></table>
+</section>
+</aside>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="data/meta.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

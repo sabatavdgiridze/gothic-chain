@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gothic chain builder</title>
+<meta name="claude:search" content="An interactive builder for a chain of Gothic sexpartite rib vaults over an irregular grid. It makes Townscaper's quad grid from a hexagon of triangles by random pairing, subdivision and relaxation, lets you pick a chain of quads that share one edge each, and fits a sexpartite bay to every quad with circular-arc ribs, level courses and bricks.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8e6e1);--mute:light-dark(#5b606b,#a3a7b0);--rule:light-dark(#dcdde1,#2a2f38);--panel:light-dark(#f3f2ef,#161a21);--acc:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#5fa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Iowan Old Style","Times New Roman",serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(4vw,16px) 6px;max-width:1400px;margin:auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 6px;font-weight:600}
+header p{margin:0;color:var(--mute);max-width:72ch}
+main{max-width:1400px;margin:auto;padding:10px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;background:var(--panel);border-radius:10px;overflow:hidden}
+#view{display:block;width:100%;height:min(70vh,640px);touch-action:none}
+@media(max-width:900px){#view{height:min(56vh,460px)}}
+#hud{position:absolute;left:12px;top:10px;font-size:14px;color:var(--mute);pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);background:var(--panel)}
+.build{padding:10px 14px 14px;border-top:1px solid var(--rule)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.build input[type=range]{flex:1 1 180px;height:36px;accent-color:var(--acc)}
+.btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:7px 12px;min-height:40px;font-size:15px;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stageName{font-weight:600}
+aside section{border-top:2px solid var(--ink);padding:10px 0 16px}
+aside h2{font-size:18px;margin:0 0 8px;font-weight:600}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
+select{width:100%;min-height:42px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);font-size:16px}
+aside input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
+.secs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.secs figure{margin:0;background:var(--panel);border-radius:8px;padding:6px;text-align:center}
+.secs svg{width:100%;height:110px}
+.secs figcaption{font-size:13px;color:var(--mute)}
+.grp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:6px 10px;min-height:38px;font-size:14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+small{color:var(--mute);font-size:14px;display:block;line-height:1.4}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--rule)}
+th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.warn{color:var(--acc)}
+</style>
+<style>
+#plan{display:block;width:100%;aspect-ratio:1/1;background:var(--panel);border-radius:10px;touch-action:manipulation}
+#plan polygon{stroke:var(--mute);stroke-width:.12;fill:transparent;cursor:pointer}
+#plan polygon.cand{fill:var(--blue);fill-opacity:.2}
+#plan polygon.in{fill:var(--acc);fill-opacity:.3;stroke:var(--ink)}
+#plan polygon.last{fill:var(--acc);fill-opacity:.62;stroke:var(--ink)}
+#plan .rib{stroke:var(--ink);stroke-width:.14;pointer-events:none}
+#plan .pier{fill:var(--ink);pointer-events:none}
+#plan .path{stroke:var(--acc);stroke-width:.3;fill:none;stroke-dasharray:.8 .6;pointer-events:none}
+ol.rules{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mute);line-height:1.45}
+ol.rules b{color:var(--ink);font-weight:600}
+.key i.sq{width:12px;height:12px;border-radius:2px}
+</style>
+<header>
+<h1>Gothic chain builder</h1>
+<p>An irregular quad grid, made the way Townscaper makes its own, and a chain of sexpartite vaults fitted to the quads you pick.</p>
+</header>
+<main>
+<div>
+<div id="stage">
+<canvas id="view" aria-label="3D model of the vaulted chain"></canvas>
+<div class="build">
+<div class="row"><button class="btn" id="play" type="button">Build</button><input id="step" type="range" min="0" max="1" step="0.001" value="1" aria-label="Construction progress"><span id="stageName"></span></div>
+<small id="stageInfo"></small>
+<div class="row" style="margin-top:8px"><button class="btn" data-v="out" type="button">Outside</button><button class="btn" data-v="in" type="button">Along the chain</button><button class="btn" data-v="top" type="button">From above</button></div>
+</div>
+</div>
+</div>
+<aside>
+<section>
+<h2>Grid and chain</h2>
+<svg id="plan" role="group" aria-label="Plan of the grid. Tap quads to build the chain."></svg>
+<div class="key"><span><i class="sq" style="background:var(--acc)"></i>chain, last bay darker</span><span><i class="sq" style="background:var(--blue);opacity:.5"></i>can be added next</span></div>
+<small id="hint" style="margin-top:6px"></small>
+<div class="row" style="margin-top:10px">
+<button class="btn" id="bChord" type="button">Go straight on</button>
+<button class="btn" id="bRand" type="button">Random chain</button>
+<button class="btn" id="bUndo" type="button">Undo</button>
+<button class="btn" id="bClear" type="button">Clear</button>
+</div>
+<label for="iters">Relaxation: <span id="itersV"></span></label>
+<input id="iters" type="range" min="0" max="80" step="1">
+<div class="row" style="margin-top:6px">
+<button class="btn" id="bGrid" type="button">New grid</button>
+<label for="size" style="margin:0">Size</label>
+<select id="size" style="width:auto"><option value="2">Small</option><option value="3" selected>Medium</option><option value="4">Large</option></select>
+</div>
+<small id="gridInfo" style="margin-top:8px"></small>
+</section>
+<section>
+<h2>How a bay is fitted to a quad</h2>
+<ol class="rules">
+<li><b>Piers.</b> One at each corner, one at the middle of each wall edge. Edges shared with the next bay stay open.</li>
+<li><b>Keystone.</b> Where the diagonals of the quad cross, so both diagonal ribs stay straight in plan.</li>
+<li><b>Ribs.</b> Each runs from its pier to the keystone as a circular arc in a vertical plane, springing vertically.</li>
+<li><b>One crown.</b> Every rib in the grid reaches the same height; a shorter rib is more pointed.</li>
+<li><b>Webs.</b> Level, straight courses between the two ribs that leave the same pier.</li>
+</ol>
+</section>
+<section>
+<h2>Bay</h2>
+<label for="sec">One section for piers, ribs and arches</label>
+<select id="sec"><option value="6">Hexagon</option><option value="8" selected>Octagon</option><option value="12">Dodecagon</option></select>
+<label for="pierH">Pier height to the springing: <span id="pierHV"></span></label>
+<input id="pierH" type="range" min="2" max="10" step="0.5">
+<label for="camber">Course camber: <span id="camV"></span></label>
+<input id="camber" type="range" min="0" max="0.1" step="0.01">
+</section>
+<section>
+<h2>Show and hide</h2>
+<div class="grp" id="groups"></div>
+</section>
+<section>
+<h2>Figures</h2>
+<table id="figs"></table>
+</section>
+</aside>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
