@@ -147,7 +147,8 @@ function heights(g, P, prm) {            // one crown height and one set of cour
 
 function buildChain(g, P, chain, prm) {
   const hh = heights(g, P, prm), {H, zs, ks, sig} = hh, z0 = prm.pierH, D = prm.D, ns = prm.ns;
-  const B = {pier: [], rib: [], web: [], wall: []}, seen = new Set(), plan = [];
+  const B = {pier: [], rib: [], web: [], wall: [], frame: []}, seen = new Set(), plan = [];
+  const TRC = root.TR, windows = {};
   const push = (grp, v, t, o) => B[grp].push({v, t, o});
   const W = ngon(ns, D, 0.97), ztop = z0 + H + prm.tWeb + 0.45;
   let ribMin = 1e9, ribMax = 0, angMin = 180, angMax = 0;
@@ -170,6 +171,30 @@ function buildChain(g, P, chain, prm) {
     for (let j = 0; j < m - 1; j++) { const a = 4 * j, b = a + 4; t.push(a, b, b + 2, a, b + 2, a + 2, a + 1, b + 3, b + 1, a + 1, a + 3, b + 3, a + 2, b + 2, b + 3, a + 2, b + 3, a + 3, a, b + 1, b, a, a + 1, b + 1); }
     const e = 4 * (m - 1); t.push(0, 2, 3, 0, 3, 1, e, e + 3, e + 2, e, e + 1, e + 3);
     push('wall', v, t, 300);
+  }
+  function frame(ra, A, Bp) {             // sill wall and bar tracery in the opening under a wall arch
+    const L = ra.L, a = L - 0.485 * D;
+    if (!TRC || prm.tracery === 'none' || a < 0.45) return;
+    let kind = prm.tracery === 'auto' || !prm.tracery ? TRC.auto(a) : prm.tracery;
+    if (kind === 'B' && a < 1.5) kind = 'A';
+    if (kind !== 'L' && a < 0.8) kind = 'L';
+    const w = Math.max(0.09, Math.min(0.15, 0.09 * a)), zs0 = z0 + sig, sill = Math.min(1.1, zs0 - 1);
+    const T = TRC.build(kind, {cx: 0, s: 0, b: a - w / 2, e: ra.r - L, bot: sill - zs0}, w);
+    const ex = ra.e, nn = ra.frame(0).n, mx = (A[0] + Bp[0]) / 2, my = (A[1] + Bp[1]) / 2;
+    const W3 = (x, y, off) => [mx + x * ex[0] + off * nn[0], my + x * ex[1] + off * nn[1], zs0 + y];
+    for (const s of T.strokes) {
+      const pts = [], dz = (s.o === 1 ? 0.2 : s.o === 2 ? 0.15 : 0.1) / 2, hw = s.w / 2;
+      if (s.k === 'l') { const dx = s.x1 - s.x0, dy = s.y1 - s.y0, l = Math.hypot(dx, dy); pts.push([s.x0, s.y0, -dy / l, dx / l], [s.x1, s.y1, -dy / l, dx / l]); }
+      else { const n = Math.max(2, Math.ceil(Math.abs(s.a1 - s.a0) / 0.17)); for (let i = 0; i <= n; i++) { const t = s.a0 + (s.a1 - s.a0) * i / n, c = Math.cos(t), sn = Math.sin(t); pts.push([s.cx + s.r * c, s.cy + s.r * sn, c, sn]); } }
+      const v = [], t = [];
+      for (const [x, y, nx, ny] of pts) for (const [sg, off] of [[-1, dz], [1, dz], [1, -dz], [-1, -dz]]) v.push(...W3(x + sg * hw * nx, y + sg * hw * ny, off));
+      for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 4; k++) { const p = 4 * i + k, q = 4 * i + (k + 1) % 4; t.push(p, q, q + 4, p, q + 4, p + 4); }
+      const e = 4 * (pts.length - 1); t.push(0, 2, 1, 0, 3, 2, e, e + 1, e + 2, e, e + 2, e + 3);
+      push('frame', v, t, 400 + s.o);
+    }
+    const sv = []; for (const z of [0, sill]) for (const [x, off] of [[-L, -0.3 * D], [L, -0.3 * D], [L, 0.3 * D], [-L, 0.3 * D]]) sv.push(...W3(x, z - zs0, off));
+    push('wall', sv, HEX, 299);
+    windows[kind] = (windows[kind] || 0) + 1;
   }
   function cell(La, Rb, k0) {             // ruled web between two ribs that spring from the same pier
     const zc = zs.slice(k0), K = zc.length - 1, cam = prm.camber;
@@ -218,7 +243,7 @@ function buildChain(g, P, chain, prm) {
         for (let k = 0; k < nd; k++) prism(full, h * k / nd, h * (k + 1) / nd, 'pier', h * (k + 1) / nd); }
       sweep(rK[j], 0, 100);
       const sk = 's' + (A.key < piers[j1].key ? A.key + '|' + piers[j1].key : piers[j1].key + '|' + A.key);
-      if (!seen.has(sk)) { seen.add(sk); sweep(fwd[j], isWall[j] ? sig : 0, 100); sweep(bwd[j1], isWall[j] ? sig : 0, 100); if (isWall[j]) wall(fwd[j], bwd[j1]); }
+      if (!seen.has(sk)) { seen.add(sk); sweep(fwd[j], isWall[j] ? sig : 0, 100); sweep(bwd[j1], isWall[j] ? sig : 0, 100); if (isWall[j]) { wall(fwd[j], bwd[j1]); frame(fwd[j], A.p, piers[j1].p); } }
       cell(bwd[j], rK[j], isWall[jp] ? ks : 0);
       cell(rK[j], fwd[j], isWall[j] ? ks : 0);
     }
@@ -226,7 +251,7 @@ function buildChain(g, P, chain, prm) {
     plan.push({K, piers: piers.map(p => ({p: p.p, mid: p.mid})), role, sexpartite: m === 6});
   });
   for (const k in B) B[k].sort((x, y) => x.o - y.o);
-  return {B, plan, H, sig, ztop, courses: zs.length - 1, ribMin, ribMax, angMin, angMax, piers: [...seen].filter(k => k[0] !== 's').length};
+  return {B, plan, windows, H, sig, ztop, courses: zs.length - 1, ribMin, ribMax, angMin, angMax, piers: [...seen].filter(k => k[0] !== 's').length};
 }
 root.GC = {rng, makeGrid, canAdd, followChord, randomChain, buildChain, heights, keystone};
 })(typeof window !== 'undefined' ? window : globalThis);

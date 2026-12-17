@@ -1,5 +1,6 @@
+require('./tracery.js');
 require('./core.js');
-const GC = globalThis.GC, prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0.03};
+const GC = globalThis.GC, prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0.03, tracery: 'auto'};
 let worst = 0, total = 0;
 for (const n of [2, 3, 4]) for (let seed = 1; seed <= 12; seed++) {
   const g = GC.makeGrid(n, seed, 15);

@@ -1,14 +1,14 @@
 /* Viewer and plan editor for the Gothic chain. All geometry comes from core.js. */
 {
 const $ = id => document.getElementById(id);
-const prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0};
-const state = {seed: 4, n: 3, iters: 50, chain: [], mode: {pier: 'solid', rib: 'solid', web: 'solid', wall: 'solid'}, step: 1};
+const prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0, tracery: 'auto'};
+const state = {seed: 4, n: 3, iters: 50, chain: [], mode: {pier: 'solid', rib: 'solid', web: 'solid', wall: 'solid', frame: 'solid'}, step: 1};
 const MAXLEN = 18, A = 15;
-const GR = ['pier', 'rib', 'web', 'wall'];
-const GLABEL = {pier: 'Piers', rib: 'Ribs and arches', web: 'Vault bricks', wall: 'Walls over the wall arches'};
-const COL = {pier: [0.80, 0.77, 0.70], rib: [0.70, 0.65, 0.57], web: [0.92, 0.87, 0.78], wall: [0.86, 0.83, 0.77]};
+const GR = ['pier', 'rib', 'web', 'wall', 'frame'];
+const GLABEL = {pier: 'Piers', rib: 'Ribs and arches', web: 'Vault bricks', wall: 'Walls over and under the windows', frame: 'Window tracery'};
+const COL = {pier: [0.80, 0.77, 0.70], rib: [0.70, 0.65, 0.57], web: [0.92, 0.87, 0.78], wall: [0.86, 0.83, 0.77], frame: [0.93, 0.91, 0.86]};
 const STAGE = {pier: [0, 0.18, 'Piers rise drum by drum'], rib: [0.18, 0.46, 'Ribs and arches close at the keystones'],
-  web: [0.46, 0.92, 'Webs go up course by course'], wall: [0.92, 1, 'Walls over the wall arches']};
+  web: [0.46, 0.9, 'Webs go up course by course'], wall: [0.9, 0.94, 'Walls over and under the windows'], frame: [0.94, 1, 'Tracery: main bars, then second order, then foils']};
 let grid, P, M, dirty = true, playing = false;
 
 // ---------------------------------------------------------------- scene
@@ -138,7 +138,8 @@ function figures() {
     ['Crown above springing', f(M.H, 2) + ' m, wall arches stilted ' + f(M.sig, 2) + ' m'],
     ['Courses', M.courses + ' level courses per web']];
   if (n) rows.push(['Rib runs in plan', f(M.ribMin) + ' to ' + f(M.ribMax) + ' m'], ['Quad corners', f(M.angMin, 0) + '° to ' + f(M.angMax, 0) + '°'],
-    ['Stone blocks', (M.B.pier.length + M.B.rib.length + M.B.wall.length).toLocaleString('en')], ['Vault bricks', M.B.web.length.toLocaleString('en')]);
+    ['Stone blocks', (M.B.pier.length + M.B.rib.length + M.B.wall.length).toLocaleString('en')], ['Vault bricks', M.B.web.length.toLocaleString('en')],
+    ['Windows', Object.keys(M.windows).length ? Object.entries(M.windows).map(([k, c]) => c + ' × ' + TR.NAMES[k].toLowerCase()).join('; ') : 'none']);
   $('figs').innerHTML = rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
   $('gridInfo').textContent = 'At 0 the grid is the raw subdivision; each step pulls every quad towards its best-fitting square.';
 }
@@ -152,6 +153,7 @@ $('iters').oninput = e => { state.iters = +e.target.value; P = grid.relax(state.
 $('pierH').oninput = e => { prm.pierH = +e.target.value; changed(false); };
 $('camber').oninput = e => { prm.camber = +e.target.value; changed(false); };
 $('sec').onchange = e => { prm.ns = +e.target.value; changed(false); };
+$('trc').onchange = e => { prm.tracery = e.target.value; changed(false); };
 $('size').onchange = e => { state.n = +e.target.value; newGrid(); };
 $('bGrid').onclick = () => { state.seed++; newGrid(); };
 $('bRand').onclick = () => { state.chain = GC.randomChain(grid, GC.rng(Math.floor(Math.random() * 1e9)), 6 + Math.floor(Math.random() * 7)); changed(true); };

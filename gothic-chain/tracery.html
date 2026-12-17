@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracery schemes</title>
+<meta name="claude:search" content="Two-dimensional construction drawings of Gothic bar tracery for a pointed window: a cusped lancet, two lancets under an oculus, four lancets under three oculi, and two lancets under three circles, after Amiens and the Sainte-Chapelle. Sliders change the opening and every tangency is checked numerically.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8e6e1);--mute:light-dark(#5b606b,#a3a7b0);--rule:light-dark(#dcdde1,#2a2f38);--panel:light-dark(#f3f2ef,#161a21);--acc:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#5fa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Iowan Old Style","Times New Roman",serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(4vw,16px) 6px;max-width:1400px;margin:auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 6px;font-weight:600}
+header p{margin:0;color:var(--mute);max-width:72ch}
+main{max-width:1400px;margin:auto;padding:10px max(4vw,16px) 40px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 24px;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:8px 0 12px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 2px}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;color:var(--ink)}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin-top:18px}
+figure{margin:0}
+figure svg{display:block;width:100%;background:var(--panel);border-radius:10px}
+figcaption h2{font-size:19px;margin:10px 0 2px;font-weight:600}
+figcaption p{margin:0 0 6px;font-size:14px;color:var(--mute);line-height:1.45}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+td{padding:3px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+.ok{color:light-dark(#11703c,#5fd08f)}.bad{color:var(--acc);font-weight:600}
+.stone{stroke:light-dark(#cfc8b8,#4a463d);fill:none}
+.glass{fill:light-dark(#dfe9f3,#1c2a3a)}
+.bar{stroke:var(--ink);fill:none}
+.con{stroke:var(--blue);fill:none;stroke-width:.012;stroke-dasharray:.05 .04}
+.dot{fill:var(--acc)}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:18px;height:5px;border-radius:2px;margin-right:5px;vertical-align:middle}
+ol.rules{margin:6px 0 0;padding-left:20px;font-size:14.5px;color:var(--mute);line-height:1.5;max-width:80ch}
+ol.rules b{color:var(--ink);font-weight:600}
+h3{font-size:18px;margin:26px 0 4px;border-top:2px solid var(--ink);padding-top:10px}
+</style>
+<header>
+<h1>Tracery schemes</h1>
+<p>The window frames of the Gothic chain, drawn flat. Each one is built from lines and circular arcs only, and every tangency is checked below its drawing.</p>
+</header>
+<main>
+<div class="ctl">
+<div><label for="wd">Clear width: <span id="wdV"></span></label><input id="wd" type="range" min="1.6" max="5.6" step="0.1" value="3.6"></div>
+<div><label for="st">Arch rise ÷ half-span: <span id="stV"></span></label><input id="st" type="range" min="1" max="3.8" step="0.02" value="1.74"></div>
+<div><label for="bw">Bar width: <span id="bwV"></span></label><input id="bw" type="range" min="0.08" max="0.2" step="0.01" value="0.14"></div>
+<div><label>&nbsp;</label><label class="chk"><input id="con" type="checkbox" checked>Construction lines</label></div>
+</div>
+<div class="key"><span><i style="background:var(--ink)"></i>bars</span><span><i style="background:light-dark(#cfc8b8,#4a463d)"></i>stone arch of the wall</span><span><i style="background:var(--blue)"></i>radius from a centre to the start of its arc</span><span><i style="background:var(--acc)"></i>centres</span></div>
+<div class="grid" id="grid"></div>
+<h3>How each frame is constructed</h3>
+<ol class="rules">
+<li><b>Frame.</b> The bars follow the stone arch: same centres on the springing line, radius smaller by half the rib and half a bar.</li>
+<li><b>Circles first.</b> An oculus has a fixed share of the width and sits on the axis where it touches both arcs of its frame from inside.</li>
+<li><b>Lancets second.</b> Two equal arches go under the circles. If equilateral arches sprung with the frame would cut the circle, they are lowered until they touch it. If they fall short, they keep the frame's springing and are made steeper until they touch.</li>
+<li><b>Repeat.</b> In the four-lancet window each sub-arch is treated as a frame and gets its own small oculus and pair of lancets, in thinner bars.</li>
+<li><b>Foils.</b> Lobes of equal radius stand on a circle inside their ring, touching it; neighbouring lobes cross, and the crossing is the cusp.</li>
+</ol>
+</main>
+<script src="tracery.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), D = 0.5;
+const INFO = {L: 'For openings too narrow to divide. My own minimal form: a pointed lancet with trefoil cusping.',
+  A: 'After the earliest window at Amiens (north transept, 1220s): a cusped oculus over two lancets in a steep arch.',
+  B: 'After the Amiens nave clerestory and the nave windows of the Sainte-Chapelle: lancets in pairs, a small oculus over each pair, a great one over all.',
+  C: 'After the aisle windows at Amiens, where three equal oculi replace the single great one. Trefoils are my choice of filling.'};
+function path(s) {
+  if (s.k === 'l') return `M${s.x0.toFixed(4)} ${s.y0.toFixed(4)}L${s.x1.toFixed(4)} ${s.y1.toFixed(4)}`;
+  const P = t => (s.cx + s.r * Math.cos(t)).toFixed(4) + ' ' + (s.cy + s.r * Math.sin(t)).toFixed(4), r = s.r.toFixed(4);
+  if (Math.abs(s.a1 - s.a0) > 6.28) return `M${P(0)}A${r} ${r} 0 1 1 ${P(Math.PI)}A${r} ${r} 0 1 1 ${P(0)}`;
+  return `M${P(s.a0)}A${r} ${r} 0 ${Math.abs(s.a1 - s.a0) > Math.PI ? 1 : 0} ${s.a1 > s.a0 ? 1 : 0} ${P(s.a1)}`;
+}
+function draw() {
+  const W = +$('wd').value, steep = +$('st').value, w = +$('bw').value, con = $('con').checked;
+  $('wdV').textContent = W.toFixed(1) + ' m'; $('stV').textContent = steep.toFixed(2) + (Math.abs(steep - 1.732) < 0.03 ? ' (equilateral)' : steep < 1.02 ? ' (round)' : '');
+  $('bwV').textContent = Math.round(w * 100) + ' cm';
+  const a = W / 2, b = a - w / 2, e = b * (steep * steep - 1) / 2, bot = -1.15 * W, F = {cx: 0, s: 0, b, e, bot};
+  let h = '';
+  for (const kind of ['L', 'A', 'B', 'C']) {
+    const T = TR.build(kind, F, w), top = T.apex, R = b + e, th = Math.acos(e / R);
+    const pad = D + 0.25, vb = [-(a + pad), -(top + pad), 2 * (a + pad), top - bot + pad + 0.2];
+    const Ro = R + w / 2, tho = Math.acos(e / Ro), yo = Ro * Math.sin(tho);
+    const glass = `M${-a} ${bot}L${-a} 0A${Ro} ${Ro} 0 0 0 0 ${yo}A${Ro} ${Ro} 0 0 0 ${a} 0L${a} ${bot}Z`;
+    const Rs = Ro + 0.485 * D, ths = Math.acos(e / Rs), as = a + 0.485 * D;
+    const stone = `M${-as} ${bot - 0.3}L${-as} 0A${Rs} ${Rs} 0 0 0 0 ${Rs * Math.sin(ths)}A${Rs} ${Rs} 0 0 0 ${as} 0L${as} ${bot - 0.3}`;
+    let g = `<path class="glass" d="${glass}"/><path class="stone" stroke-width="${D * 0.97}" d="${stone}"/>`;
+    for (const s of T.strokes) g += `<path class="bar" stroke-width="${s.w.toFixed(3)}" d="${path(s)}"/>`;
+    if (con) { const seen = new Set();
+      for (const s of T.strokes) if (s.k === 'a' && s.o <= 2) { const id = s.cx.toFixed(3) + ',' + s.cy.toFixed(3);
+        if (Math.abs(s.a1 - s.a0) < 6.28) g += `<path class="con" d="M${s.cx} ${s.cy}L${s.cx + s.r * Math.cos(s.a0)} ${s.cy + s.r * Math.sin(s.a0)}"/>`;
+        if (!seen.has(id)) { seen.add(id); g += `<circle class="dot" cx="${s.cx}" cy="${s.cy}" r="0.035"/>`; } } }
+    const rows = T.checks.map(c => { const inside = c.what.includes('inside'), ok = inside ? c.gap > -1e-6 : Math.abs(c.gap) < 1e-6;
+      return `<tr><td>${c.what}</td><td class="n ${ok ? 'ok' : 'bad'}">${inside ? (c.gap * 1000).toFixed(0) + ' mm clear' : (Math.abs(c.gap) * 1000).toFixed(3) + ' mm gap'}</td></tr>`; }).join('');
+    h += `<figure><svg viewBox="${vb.map(x => x.toFixed(3)).join(' ')}" role="img" aria-label="${TR.NAMES[kind]}"><g transform="scale(1,-1)">${g}</g></svg>
+      <figcaption><h2>${TR.NAMES[kind]}</h2><p>${INFO[kind]}</p><table>${rows}</table></figcaption></figure>`;
+  }
+  $('grid').innerHTML = h;
+}
+['wd', 'st', 'bw', 'con'].forEach(id => $(id).addEventListener('input', draw));
+draw();
+}
+</script>
+</body>
+</html>
