@@ -72,6 +72,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums}
 <div class="ctl">
 <button class="btn" id="bGrid" type="button">New grid</button>
 <button class="btn" id="bRand" type="button">Random chain</button>
+<label for="aps">Apse <select id="aps" style="min-height:42px;font:inherit;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:inherit;padding:4px 8px"><option value="none">none</option><option value="last" selected>at the last bay</option><option value="both">at both ends</option></select></label>
 <label for="ph">Pier height <span id="phV"></span> <input id="ph" type="range" min="2" max="10" step="0.5" value="5"></label>
 </div>
 <div class="two">
@@ -105,7 +106,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums}
 <script>
 {
 const $ = id => document.getElementById(id);
-const prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0, tracery: 'auto'};
+const prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0, tracery: 'auto', apse: 'last', apseN: 5};
 let seed = 4, grid, P, chain, M, sel = null;
 const STAT = {ok: 'stable', clipped: 'shortened: fails the middle-third rule', reentrant: 'none: re-entrant corner', none: 'none: no outward thrust', crowded: 'none: no room', pinch: 'none: chain touches itself here'};
 const f = (x, d = 1) => x.toFixed(d);
@@ -120,7 +121,8 @@ function draw() {
   $('plan').setAttribute('viewBox', `${cx - s / 2} ${-cy - s / 2} ${s} ${s}`);
   let h = '<g transform="scale(1,-1)">';
   grid.quads.forEach((q, qi) => { h += `<polygon data-q="${qi}" class="q${chain.includes(qi) ? ' in' : ''}" points="${q.map(v => f(P[v][0], 2) + ',' + f(P[v][1], 2)).join(' ')}"/>`; });
-  M.plan.forEach((b, k) => { const n = b.piers.length; b.piers.forEach((p, j) => { const p2 = b.piers[(j + 1) % n]; if (p.mid || p2.mid) h += `<line class="wall" x1="${f(p.p[0], 2)}" y1="${f(p.p[1], 2)}" x2="${f(p2.p[0], 2)}" y2="${f(p2.p[1], 2)}"/>`; }); });
+  for (const b of M.plan) if (b.apse) h += `<polygon class="q in" style="pointer-events:none" points="${b.piers.map(p => f(p.p[0], 2) + ',' + f(p.p[1], 2)).join(' ')}"/>`;
+  M.plan.forEach((b, k) => { const n = b.piers.length; b.piers.forEach((p, j) => { const p2 = b.piers[(j + 1) % n]; if (p.w) h += `<line class="wall" x1="${f(p.p[0], 2)}" y1="${f(p.p[1], 2)}" x2="${f(p2.p[0], 2)}" y2="${f(p2.p[1], 2)}"/>`; }); });
   for (const b of M.butt) {
     if (b.t > 0) { const tx = -b.d[1] * b.bw / 2, ty = b.d[0] * b.bw / 2, ex = b.p[0] + b.t * b.d[0], ey = b.p[1] + b.t * b.d[1];
       h += `<polygon data-b="${b.key}" class="b${b.status === 'clipped' ? ' clip' : ''}${b.key === sel ? ' sel' : ''}" points="${[[b.p[0] - tx, b.p[1] - ty], [ex - tx, ey - ty], [ex + tx, ey + ty], [b.p[0] + tx, b.p[1] + ty]].map(p => f(p[0], 2) + ',' + f(p[1], 2)).join(' ')}"/>`; }
@@ -136,7 +138,7 @@ function draw() {
   $('sum').textContent = `${chain.length} bays, ${list.length} piers, ${built.length} buttresses, ${okN} of them with the resultant inside the middle third. Keystone balancing moved at most ${f(100 * M.keyRes, 0)}% of a bay's rib thrust.`;
   $('tab').innerHTML = '<tr><th>Pier</th><th class="n">Thrust, kN</th><th class="n">Along axis</th><th class="n">Off axis</th><th class="n">Wall angle</th><th class="n">Depth needed</th><th class="n">Built</th><th>Result</th></tr>' +
     list.map(b => { const T = Math.hypot(b.T[0], b.T[1]), off = b.d ? Math.abs(Math.atan2(b.Tw, b.Td) * 180 / Math.PI) : 0;
-      return `<tr class="row${b.key === sel ? ' sel' : ''}" data-b="${b.key}"><td>${b.mid ? 'intermediate' : 'corner'}</td><td class="n">${f(T, 0)}</td><td class="n">${b.d ? f(b.Td, 0) : ''}</td><td class="n">${b.d ? f(off, 0) + '°' : ''}</td><td class="n">${b.wedge ? f(360 - b.wedge, 0) + '°' : ''}</td><td class="n">${b.req ? f(b.req, 2) + ' m' : ''}</td><td class="n">${b.t ? f(b.t, 2) + ' m' : ''}</td><td class="${b.status === 'ok' ? 'ok' : b.status === 'clipped' ? 'bad' : ''}">${STAT[b.status]}</td></tr>`; }).join('');
+      return `<tr class="row${b.key === sel ? ' sel' : ''}" data-b="${b.key}"><td>${b.key[0] === 'a' ? 'apse' : b.mid ? 'intermediate' : 'corner'}</td><td class="n">${f(T, 0)}</td><td class="n">${b.d ? f(b.Td, 0) : ''}</td><td class="n">${b.d ? f(off, 0) + '°' : ''}</td><td class="n">${b.wedge ? f(360 - b.wedge, 0) + '°' : ''}</td><td class="n">${b.req ? f(b.req, 2) + ' m' : ''}</td><td class="n">${b.t ? f(b.t, 2) + ' m' : ''}</td><td class="${b.status === 'ok' ? 'ok' : b.status === 'clipped' ? 'bad' : ''}">${STAT[b.status]}</td></tr>`; }).join('');
   section();
 }
 function section() {
@@ -152,7 +154,7 @@ function section() {
   const L = Math.min(1.6, b.Td / 40 + 0.4); g += `<line class="thr" x1="${-D / 2 - L}" y1="${f(b.zT, 2)}" x2="${-D / 2 - 0.2}" y2="${f(b.zT, 2)}"/><polygon fill="var(--blue)" points="${-D / 2},${f(b.zT, 2)} ${-D / 2 - 0.3},${f(b.zT + 0.14, 2)} ${-D / 2 - 0.3},${f(b.zT - 0.14, 2)}"/>`;
   $('sec').setAttribute('viewBox', vb.map(x => f(x, 2)).join(' '));
   $('sec').innerHTML = `<g transform="scale(1,-1)">${g}</g>`;
-  $('selT').textContent = (b.mid ? 'Intermediate' : 'Corner') + ' pier, buttress ' + f(b.t, 2) + ' m deep';
+  $('selT').textContent = (b.key[0] === 'a' ? 'Apse' : b.mid ? 'Intermediate' : 'Corner') + ' pier, buttress ' + f(b.t, 2) + ' m deep';
   const rows = [['Thrust along the axis', f(b.Td, 0) + ' kN at ' + f(b.zT, 1) + ' m'], ['Thrust left in the wall', f(b.Tw, 0) + ' kN'], ['Load from the vault', f(b.Vr, 0) + ' kN'],
     ['Pier and buttress weight', f(b.Wp, 0) + ' + ' + f(b.Wb, 0) + ' kN'], ['Resultant at the base', f(b.xR, 2) + ' m from the pier axis'], ['Middle third ends at', f(b.lim, 2) + ' m'],
     ['Check', b.xR <= b.lim + 1e-6 ? '<span class="ok">inside by ' + f((b.lim - b.xR) * 1000, 0) + ' mm</span>' : '<span class="bad">outside by ' + f((b.xR - b.lim) * 1000, 0) + ' mm</span>']];
@@ -168,6 +170,7 @@ $('tab').addEventListener('click', e => { const r = e.target.closest('tr.row'); 
 $('bGrid').onclick = () => { seed++; newGrid(); };
 $('bRand').onclick = () => { chain = GC.randomChain(grid, GC.rng(Math.floor(Math.random() * 1e9)), 6 + Math.floor(Math.random() * 7)); build(); };
 $('ph').oninput = e => { prm.pierH = +e.target.value; build(); };
+$('aps').onchange = e => { prm.apse = e.target.value; build(); };
 newGrid();
 window.BP = {get M() { return M; }};
 }

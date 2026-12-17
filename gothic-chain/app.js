@@ -1,7 +1,7 @@
 /* Viewer and plan editor for the Gothic chain. All geometry comes from core.js. */
 {
 const $ = id => document.getElementById(id);
-const prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0, tracery: 'auto'};
+const prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0, tracery: 'auto', apse: 'last', apseN: 5};
 const state = {seed: 4, n: 3, iters: 50, chain: [], mode: {pier: 'solid', rib: 'solid', web: 'solid', wall: 'solid', frame: 'solid', butt: 'solid'}, step: 1};
 const MAXLEN = 18, A = 15;
 const GR = ['pier', 'rib', 'web', 'wall', 'frame', 'butt'];
@@ -112,7 +112,8 @@ function drawPlan() {
   grid.quads.forEach((q, qi) => { const k = state.chain.indexOf(qi);
     const cls = k < 0 ? (state.chain.length < MAXLEN && GC.canAdd(grid, state.chain, qi) ? 'cand' : '') : qi === last ? 'last' : 'in';
     h += `<polygon data-q="${qi}" class="${cls}" points="${q.map(v => f(P[v][0]) + ',' + f(P[v][1])).join(' ')}"/>`; });
-  if (M) { for (const b of M.plan) for (const p of b.piers) h += `<line class="rib" x1="${f(p.p[0])}" y1="${f(p.p[1])}" x2="${f(b.K[0])}" y2="${f(b.K[1])}"/>`;
+  if (M) { for (const b of M.plan) if (b.apse) h += `<polygon class="in" style="pointer-events:none" points="${b.piers.map(p => f(p.p[0]) + ',' + f(p.p[1])).join(' ')}"/>`;
+    for (const b of M.plan) for (const p of b.piers) h += `<line class="rib" x1="${f(p.p[0])}" y1="${f(p.p[1])}" x2="${f(b.K[0])}" y2="${f(b.K[1])}"/>`;
     for (const b of M.plan) for (const p of b.piers) h += `<circle class="pier" cx="${f(p.p[0])}" cy="${f(p.p[1])}" r="${p.mid ? 0.42 : 0.55}"/>`;
     if (M.plan.length > 1) h += `<polyline class="path" points="${M.plan.map(b => f(b.K[0]) + ',' + f(b.K[1])).join(' ')}"/>`; }
   svg.innerHTML = h + '</g>';
@@ -134,7 +135,7 @@ $('plan').addEventListener('click', e => {
 function figures() {
   const f = (x, d = 1) => x.toFixed(d), n = state.chain.length;
   const rows = [['Grid', grid.quads.length + ' quads from ' + grid.nFused + ' fused pairs and ' + grid.nTri + ' single triangles'],
-    ['Chain', n + (n === 1 ? ' bay, ' : ' bays, ') + M.piers + ' piers'],
+    ['Chain', n + (n === 1 ? ' bay, ' : ' bays, ') + M.piers + ' piers' + (M.apses ? ', ' + M.apses + (M.apses === 1 ? ' apse of ' : ' apses of ') + prm.apseN + ' sides' : '')],
     ['Crown above springing', f(M.H, 2) + ' m, wall arches stilted ' + f(M.sig, 2) + ' m'],
     ['Courses', M.courses + ' level courses per web']];
   if (n) rows.push(['Rib runs in plan', f(M.ribMin) + ' to ' + f(M.ribMax) + ' m'], ['Quad corners', f(M.angMin, 0) + '° to ' + f(M.angMax, 0) + '°'],
@@ -155,6 +156,8 @@ $('pierH').oninput = e => { prm.pierH = +e.target.value; changed(false); };
 $('camber').oninput = e => { prm.camber = +e.target.value; changed(false); };
 $('sec').onchange = e => { prm.ns = +e.target.value; changed(false); };
 $('trc').onchange = e => { prm.tracery = e.target.value; changed(false); };
+$('aps').onchange = e => { prm.apse = e.target.value; changed(false); };
+$('apn').onchange = e => { prm.apseN = +e.target.value; changed(false); };
 $('size').onchange = e => { state.n = +e.target.value; newGrid(); };
 $('bGrid').onclick = () => { state.seed++; newGrid(); };
 $('bRand').onclick = () => { state.chain = GC.randomChain(grid, GC.rng(Math.floor(Math.random() * 1e9)), 6 + Math.floor(Math.random() * 7)); changed(true); };

@@ -22,11 +22,14 @@ Open `index.html`. Everything is generated in the browser; there is no build ste
 
 5. **Buttresses.** Each web course hands half its weight to each rib it spans. A half-rib is taken as half of a three-hinged arch, thrust = moment of its loads about the springing / rise, and the six thrusts of a bay are shifted by the least amounts that make them cancel at the keystone. Thrusts are summed per pier over every bay that shares it. The buttress stands on the bisector of the outward normals of the two walls at the pier, and its depth is the least that keeps the resultant of thrust, vault load and self-weight in the middle third of the base. Re-entrant corners narrower than 100 degrees get none; a buttress that would enter a bay or cross a stronger neighbour is shortened and flagged.
 
+6. **Apse.** An open end of the chain can be closed by half a regular polygon of 3, 5 or 7 sides set on the end arch. Its keystone is the crown of that arch; a rib runs from every corner of the polygon to it, each side has a wall arch and a window, and every corner gets its buttress by the same rule as the bays.
+
 `Rib` and the web cells are a port of `vault/geometry.py` from the sexpartite vault builder.
 
 ## Limits
 
 - Single storey: the floors, roof and stair of the ring hall are not carried over.
 - The thrust model is a three-hinge estimate per rib, not a limit analysis: it gives one admissible set of thrusts, not the range. Wind, flying buttresses and the weight of a roof are not included.
+- The apse ribs all push towards the chain; that push is not balanced at the keystone and is not followed into the last bay.
 - Tracery is bars only: no glass, no mouldings. Foil counts and the cusping are my choices, not surveys.
 - The relaxation leaves the outline of the grid free.
