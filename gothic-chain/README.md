@@ -24,6 +24,8 @@ Open `index.html`. Everything is generated in the browser; there is no build ste
 
 6. **Apse.** An open end of the chain can be closed by half a regular polygon of 3, 5 or 7 sides set on the end arch. Its keystone is the crown of that arch; a rib runs from every corner of the polygon to it, each side has a wall arch and a window, and every corner gets its buttress by the same rule as the bays.
 
+7. **Roof.** A level ridge runs over the keystones, at a height set by the pitch (68 degrees by default) and the mean half-width of the chain. Each bay's slopes fan from its keystone down to the wall heads and are cut into slate bands. An open end gets a gable, an apse a pointed half-cone, and an octagonal spire stands on the middle bay.
+
 `Rib` and the web cells are a port of `vault/geometry.py` from the sexpartite vault builder.
 
 ## Limits
@@ -31,5 +33,6 @@ Open `index.html`. Everything is generated in the browser; there is no build ste
 - Single storey: the floors, roof and stair of the ring hall are not carried over.
 - The thrust model is a three-hinge estimate per rib, not a limit analysis: it gives one admissible set of thrusts, not the range. Wind, flying buttresses and the weight of a roof are not included.
 - The apse ribs all push towards the chain; that push is not balanced at the keystone and is not followed into the last bay.
+- The roof is a skin only: no timber frame, and its weight is not in the buttress calculation.
 - Tracery is bars only: no glass, no mouldings. Foil counts and the cusping are my choices, not surveys.
 - The relaxation leaves the outline of the grid free.

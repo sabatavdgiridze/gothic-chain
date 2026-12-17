@@ -148,7 +148,7 @@ function heights(g, P, prm) {            // one crown height and one set of cour
 
 function buildChain(g, P, chain, prm) {
   const hh = heights(g, P, prm), {H, zs, ks, sig} = hh, z0 = prm.pierH, D = prm.D, ns = prm.ns;
-  const B = {pier: [], rib: [], web: [], wall: [], frame: [], butt: []}, seen = new Set(), plan = [];
+  const B = {pier: [], rib: [], web: [], wall: [], frame: [], butt: [], roof: []}, seen = new Set(), plan = [];
   const TRC = root.TR, windows = {}, gam = prm.gamma || 22, PF = new Map(), bnd = new Map();
   const load = (rib, w, s) => { rib.W += w; rib.Wx += w * rib.lz(s)[0]; };
   const Ap = ns / 2 * Math.pow(0.97 * D / (2 * Math.cos(Math.PI / ns)), 2) * Math.sin(2 * Math.PI / ns);
@@ -292,6 +292,36 @@ function buildChain(g, P, chain, prm) {
     if (y < b.zT) { W += b.Vr; Mx += b.Td * (b.zT - y); }
     return {x: W > 0 ? Mx / W : 0, W, Wb};
   }
+  // ---- roof: a level ridge over the keystones, steep slopes down to the wall heads, a gable on an open end
+  let hw = 0, nh = 0;
+  chain.forEach((qi, ci) => { const q = g.quads[qi]; g.adj[qi].forEach((nb, i) => { if (nb >= 0 && nb === chain[ci + 1]) { hw += dist(P[q[i]], P[q[(i + 1) % 4]]) / 2; nh++; } }); });
+  if (!nh && chain.length) { const q = g.quads[chain[0]]; hw = (dist(P[q[0]], P[q[1]]) + dist(P[q[2]], P[q[3]])) / 4; nh = 1; }
+  const roofOn = prm.roof && prm.roof !== 'none', zr = ztop + Math.tan((prm.pitch || 68) * Math.PI / 180) * (nh ? hw / nh : 3.5), Ks = [];
+  function slope(e0, e1, r0, r1) {        // one roof face, eave edge e0-e1 up to ridge edge r0-r1, cut into slate bands
+    const N = 14, at = (e, r, t) => [e[0] + t * (r[0] - e[0]), e[1] + t * (r[1] - e[1]), ztop + 0.05 + t * (zr - ztop - 0.05)];
+    for (let k = 0; k < N; k++) push('roof', [...at(e0, r0, k / N), ...at(e1, r1, k / N), ...at(e1, r1, (k + 1) / N), ...at(e0, r0, (k + 1) / N)], [0, 1, 2, 0, 2, 3], 500 + k);
+  }
+  function roofBay(c, K, role, open) {
+    const ai = [0, 1, 2, 3].filter(i => role[i] === 'arch'), Mi = i => [(c[i][0] + c[(i + 1) % 4][0]) / 2, (c[i][1] + c[(i + 1) % 4][1]) / 2];
+    for (const [ia, ib] of [[ai[0], ai[1]], [ai[1], ai[0]]]) {
+      const pts = [{p: Mi(ia), r: 1}];
+      for (let k = (ia + 1) % 4; ; k = (k + 1) % 4) { pts.push({p: c[k], r: 0}); if (k === ib) break; }
+      pts.push({p: Mi(ib), r: 1});
+      for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1];
+        if (a.r) slope(b.p, b.p, a.p, K); else if (b.r) slope(a.p, a.p, K, b.p); else slope(a.p, b.p, K, K); }
+    }
+    for (const i of open) { const a = c[i], b = c[(i + 1) % 4], M = Mi(i), l = dist(M, K), nx = 0.3 * (K[0] - M[0]) / l, ny = 0.3 * (K[1] - M[1]) / l, v = [];
+      for (const o of [0, 1]) v.push(a[0] + o * nx, a[1] + o * ny, ztop, b[0] + o * nx, b[1] + o * ny, ztop, M[0] + o * nx, M[1] + o * ny, zr);
+      push('wall', v, tube(3, 2), 301); }
+  }
+  function spire(K) {                     // slender octagonal spire on the ridge
+    const base = ngon(8, 1.1, 1).map(w => [w[0] + K[0], w[1] + K[1]]), z1 = zr + 2.4, z2 = z1 + 1.15 * (zr - ztop) + 3, v = [], t = [];
+    prism(base, zr - 1.2, z1, 'roof', 520);
+    for (const p of ngon(8, 1.3, 1)) v.push(p[0] + K[0], p[1] + K[1], z1);
+    v.push(K[0], K[1], z2);
+    for (let i = 0; i < 8; i++) t.push(i, (i + 1) % 8, 8);
+    push('roof', v, t, 530);
+  }
   // one vaulted unit: piers in order round its outline, one keystone, a rib from every pier to it
   function vault(piers, K, o) {
     const m = piers.length, rK = [], fwd = [], bwd = [], isWall = [];
@@ -311,7 +341,7 @@ function buildChain(g, P, chain, prm) {
         for (let k = 0; k < nd; k++) prism(full, h * k / nd, h * (k + 1) / nd, 'pier', h * (k + 1) / nd); }
       if (!A.noRib) sweep(rK[j], 0, 100);
       const sk = 's' + (A.key < piers[j1].key ? A.key + '|' + piers[j1].key : piers[j1].key + '|' + A.key);
-      if (!seen.has(sk)) { seen.add(sk); sweep(fwd[j], isWall[j] ? sig : 0, 100); sweep(bwd[j1], isWall[j] ? sig : 0, 100); if (isWall[j]) { wall(fwd[j], bwd[j1]); frame(fwd[j], A.p, piers[j1].p); } }
+      if (!seen.has(sk)) { seen.add(sk); sweep(fwd[j], isWall[j] ? sig : 0, 100); sweep(bwd[j1], isWall[j] ? sig : 0, 100); if (isWall[j]) { wall(fwd[j], bwd[j1]); frame(fwd[j], A.p, piers[j1].p); } else if (o.gab && o.gab.includes(j)) wall(fwd[j], bwd[j1]); }
       cell(bwd[j], rK[j], isWall[jp] ? ks : 0);
       cell(rK[j], fwd[j], isWall[j] ? ks : 0);
     }
@@ -341,20 +371,23 @@ function buildChain(g, P, chain, prm) {
     if (nl === 1) role[(link.indexOf(true) + 2) % 4] = 'arch';       // open end of the chain
     if (nl === 0) role[0] = role[2] = 'arch';
     const piers = [];
-    for (let i = 0; i < 4; i++) { piers.push({p: c[i], key: 'v' + q[i], mid: false});
+    const pidx = [];
+    for (let i = 0; i < 4; i++) { pidx[i] = piers.length; piers.push({p: c[i], key: 'v' + q[i], mid: false});
       if (role[i] === 'wall') { const j = (i + 1) % 4; piers.push({p: [(c[i][0] + c[j][0]) / 2, (c[i][1] + c[j][1]) / 2], key: 'e' + ek(q[i], q[j]), mid: true}); }
       const p0 = c[(i + 3) % 4], p2 = c[(i + 1) % 4], an = Math.abs(Math.atan2((p0[0] - c[i][0]) * (p2[1] - c[i][1]) - (p0[1] - c[i][1]) * (p2[0] - c[i][0]), (p0[0] - c[i][0]) * (p2[0] - c[i][0]) + (p0[1] - c[i][1]) * (p2[1] - c[i][1]))) * 180 / Math.PI;
       angMin = Math.min(angMin, an); angMax = Math.max(angMax, an); }
-    const isW = vault(piers, K, {});
-    // outline of the chain: every edge not shared with another bay, with its outward normal
     const last = ci === chain.length - 1, both = prm.apse === 'both', want = prm.apse === 'last' || both, aps = [];
     if (nl === 1) { if (want && (last || both)) aps.push((link.indexOf(true) + 2) % 4); }
     else if (nl === 0 && want) { aps.push(2); if (both) aps.push(0); }
+    const open = [0, 1, 2, 3].filter(i => role[i] === 'arch' && !link[i] && !aps.includes(i));
+    const isW = vault(piers, K, {gab: open.map(i => pidx[i])});
+    // outline of the chain: every edge not shared with another bay, with its outward normal
     for (let i = 0; i < 4; i++) if (!link[i] && !aps.includes(i)) { const j = (i + 1) % 4, dx = c[j][0] - c[i][0], dy = c[j][1] - c[i][1], l = Math.hypot(dx, dy), e = {a: [dx / l, dy / l], n: [dy / l, -dx / l]};
       for (const [k, io] of [['v' + q[i], 'out'], ['v' + q[j], 'in']]) { if (!bnd.has(k)) bnd.set(k, {cnt: 0}); const o = bnd.get(k); o[io] = e; o.cnt++; }
       bnd.set('e' + ek(q[i], q[j]), {cnt: 2, in: e, out: e}); }
     plan.push({K, piers: piers.map((p, j) => ({p: p.p, mid: p.mid, w: isW[j]})), role, sexpartite: piers.length === 6});
-    solids.push(c);
+    solids.push(c); Ks.push(K);
+    if (roofOn) roofBay(c, K, role, open);
     // apse: half a regular polygon on the open end arch, ribs radiating from the crown of that arch
     for (const i of aps) {
       const j = (i + 1) % 4, a = c[i], b = c[j], C = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], R = dist(a, b) / 2, u = [(b[0] - a[0]) / (2 * R), (b[1] - a[1]) / (2 * R)], r = [u[1], -u[0]];
@@ -366,12 +399,14 @@ function buildChain(g, P, chain, prm) {
         for (const [key, io] of [[p0.key, 'out'], [p1.key, 'in']]) { if (!bnd.has(key)) bnd.set(key, {cnt: 0}); const ob = bnd.get(key); ob[io] = e; ob.cnt++; } }
       plan.push({K: C, piers: ap.map((p, k) => ({p: p.p, mid: false, w: k < n})), apse: true, sexpartite: true});
       solids.push(ap.map(p => p.p)); apses++;
+      if (roofOn) for (let k = 0; k < n; k++) slope(ap[k].p, ap[k + 1].p, C, C);
     }
   });
+  if (roofOn && prm.roof === 'spire' && Ks.length) spire(Ks[Math.floor(Ks.length / 2)]);
   const butt = buttresses();
   for (const k in B) B[k].sort((x, y) => x.o - y.o);
   const line = b => { const pts = []; for (let y = stages(b.t).z[7] - 0.3; y >= 0; y -= 0.25) pts.push([resultant(b, b.t, y).x, y]); pts.push([resultant(b, b.t, 0).x, 0]); return pts; };
-  return {B, plan, windows, butt, keyRes, apses, stages, line, H, sig, ztop, courses: zs.length - 1, ribMin, ribMax, angMin, angMax, piers: [...seen].filter(k => k[0] !== 's').length};
+  return {B, plan, windows, butt, keyRes, apses, zr: roofOn ? zr : 0, stages, line, H, sig, ztop, courses: zs.length - 1, ribMin, ribMax, angMin, angMax, piers: [...seen].filter(k => k[0] !== 's').length};
 }
 root.GC = {rng, makeGrid, canAdd, followChord, randomChain, buildChain, heights, keystone};
 })(typeof window !== 'undefined' ? window : globalThis);

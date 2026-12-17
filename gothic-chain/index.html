@@ -115,6 +115,7 @@ ol.rules b{color:var(--ink);font-weight:600}
 <li><b>One crown.</b> Every rib in the grid reaches the same height; a shorter rib is more pointed.</li>
 <li><b>Webs.</b> Level, straight courses between the two ribs that leave the same pier.</li>
 <li><b>Apse.</b> Half a regular polygon on the open end arch. Its ribs radiate from the crown of that arch to a pier at every corner; every side has a window.</li>
+<li><b>Roof.</b> A level ridge runs over the keystones; steep slopes fall to the wall heads, an open end gets a gable, an apse a pointed half-cone, and a spire stands on the middle bay.</li>
 <li><b>Buttresses.</b> One per pier of the outline, on the bisector of the two walls, as deep as the thrust at that pier needs; <code>buttress.html</code> shows the plan and the checks.</li>
 <li><b>Windows.</b> Each wall arch is filled with bar tracery chosen by the width of the opening; <code>tracery.html</code> in the source shows the flat schemes.</li>
 </ol>
@@ -127,6 +128,10 @@ ol.rules b{color:var(--ink);font-weight:600}
 <select id="trc"><option value="auto" selected>By width of the opening</option><option value="A">Two lancets, one oculus</option><option value="B">Four lancets, three oculi</option><option value="C">Two lancets, three circles</option><option value="L">Cusped lancet</option><option value="none">None</option></select>
 <label for="aps">Apse on the open end</label>
 <div class="row"><select id="aps" style="flex:1 1 150px;width:auto"><option value="none">None</option><option value="last" selected>At the last bay</option><option value="both">At both ends</option></select><select id="apn" style="width:auto" aria-label="Sides of the apse"><option value="3">3 sides</option><option value="5" selected>5 sides</option><option value="7">7 sides</option></select></div>
+<label for="roof">Roof</label>
+<select id="roof"><option value="spire" selected>Steep roof with a spire</option><option value="plain">Steep roof</option><option value="none">None</option></select>
+<label for="pitch">Roof pitch: <span id="pitchV"></span></label>
+<input id="pitch" type="range" min="50" max="78" step="1">
 <label for="pierH">Pier height to the springing: <span id="pierHV"></span></label>
 <input id="pierH" type="range" min="2" max="10" step="0.5">
 <label for="camber">Course camber: <span id="camV"></span></label>
