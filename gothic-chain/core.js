@@ -111,6 +111,7 @@ class Rib {             // arc in the vertical plane from pier A towards B: plan
   constructor(A, B, L, H, sig, z0) {
     const dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy) || 1;
     this.A = A; this.e = [dx / d, dy / d]; this.L = L; this.H = H; this.sig = sig; this.z0 = z0;
+    this.W = 0; this.Wx = 0;          // weight carried to the springing, and its moment about it
     this.r = (L * L + H * H) / (2 * L); this.phim = Math.asin(Math.min(1, H / this.r)); this.len = sig + this.r * this.phim;
   }
   lz(s) { if (s <= this.sig) return [0, s, 0, 1]; const ph = Math.min(this.phim, (s - this.sig) / this.r); return [this.r * (1 - Math.cos(ph)), this.sig + this.r * Math.sin(ph), Math.sin(ph), Math.cos(ph)]; }
@@ -147,8 +148,11 @@ function heights(g, P, prm) {            // one crown height and one set of cour
 
 function buildChain(g, P, chain, prm) {
   const hh = heights(g, P, prm), {H, zs, ks, sig} = hh, z0 = prm.pierH, D = prm.D, ns = prm.ns;
-  const B = {pier: [], rib: [], web: [], wall: [], frame: []}, seen = new Set(), plan = [];
-  const TRC = root.TR, windows = {};
+  const B = {pier: [], rib: [], web: [], wall: [], frame: [], butt: []}, seen = new Set(), plan = [];
+  const TRC = root.TR, windows = {}, gam = prm.gamma || 22, PF = new Map(), bnd = new Map();
+  const load = (rib, w, s) => { rib.W += w; rib.Wx += w * rib.lz(s)[0]; };
+  const Ap = ns / 2 * Math.pow(0.97 * D / (2 * Math.cos(Math.PI / ns)), 2) * Math.sin(2 * Math.PI / ns);
+  let keyRes = 0;
   const push = (grp, v, t, o) => B[grp].push({v, t, o});
   const W = ngon(ns, D, 0.97), ztop = z0 + H + prm.tWeb + 0.45;
   let ribMin = 1e9, ribMax = 0, angMin = 180, angMax = 0;
@@ -160,6 +164,7 @@ function buildChain(g, P, chain, prm) {
     for (let k = 0; k < nv; k++) { const v = [];
       for (const f of [k, k + 0.5, k + 1]) { const fr = rib.frame(s0 + (s1 - s0) * f / nv);
         for (let i = 0; i < ns; i++) v.push(fr.P[0] + a[i] * fr.n[0] + b[i] * fr.m[0], fr.P[1] + a[i] * fr.n[1] + b[i] * fr.m[1], fr.P[2] + b[i] * fr.m[2]); }
+      load(rib, gam * Ap * (s1 - s0) / nv, s0 + (s1 - s0) * (k + 0.5) / nv);
       push('rib', v, tube(ns, 3), o + rib.lz(s0 + (s1 - s0) * (k + 0.5) / nv)[1]); }
   }
   function wall(ra, rb) {                 // masonry over a wall arch, up to the wall head
@@ -171,6 +176,8 @@ function buildChain(g, P, chain, prm) {
     for (let j = 0; j < m - 1; j++) { const a = 4 * j, b = a + 4; t.push(a, b, b + 2, a, b + 2, a + 2, a + 1, b + 3, b + 1, a + 1, a + 3, b + 3, a + 2, b + 2, b + 3, a + 2, b + 3, a + 3, a, b + 1, b, a, a + 1, b + 1); }
     const e = 4 * (m - 1); t.push(0, 2, 3, 0, 3, 1, e, e + 3, e + 2, e, e + 1, e + 3);
     push('wall', v, t, 300);
+    for (const rb2 of [ra, rb]) for (let j = 0; j < 9; j++) { const sa = rb2.sig + (rb2.len - rb2.sig) * j / 9, sb = rb2.sig + (rb2.len - rb2.sig) * (j + 1) / 9, a = rb2.lz(sa), b = rb2.lz(sb);
+      load(rb2, gam * 2 * tw * (b[0] - a[0]) * (ztop - z0 - (a[1] + b[1]) / 2), (sa + sb) / 2); }
   }
   function frame(ra, A, Bp) {             // sill wall and bar tracery in the opening under a wall arch
     const L = ra.L, a = L - 0.485 * D;
@@ -210,10 +217,81 @@ function buildChain(g, P, chain, prm) {
       if ((k + k0) % 2 === 0) for (let i = 0; i <= nb; i++) us.push(i / nb); else { us.push(0); for (let i = 0; i < nb; i++) us.push((i + 0.5) / nb); us.push(1); }
       for (let i = 0; i < us.length - 1; i++) { const cs = [[us[i], k], [us[i + 1], k], [us[i + 1], k + 1], [us[i], k + 1]], v = [], ex = [];
         for (const [u, kk] of cs) { const p = S(u, kk), n = N(u, kk); v.push(p[0], p[1], p[2]); ex.push(p[0] + t * n[0], p[1] + t * n[1], p[2] + t * n[2]); }
+        const ar = 0.5 * Math.abs((v[6] - v[0]) * (v[10] - v[4]) - (v[7] - v[1]) * (v[9] - v[3])) + 0.5 * Math.hypot(v[8] - v[2], 0) * Math.hypot(v[3] - v[0], v[4] - v[1]);
+        const wt = gam * prm.tWeb * ar / 2, zm = (zc[k] + zc[k + 1]) / 2; load(La, wt, La.sOfZ(zm)); load(Rb, wt, Rb.sOfZ(zm));
         push('web', v.concat(ex), HEX, 200 + zc[k + 1] + 1e-4 * us[i]); }
     }
   }
 
+
+  // ---- buttresses: one per pier of the outline, set on the bisector of the walls, sized by the thrust
+  function buttresses() {
+    const BW = Math.max(0.8, 1.7 * D), zs0 = z0 + sig, list = [];
+    const inChain = (x, y) => chain.some(qi => { const c = g.quads[qi].map(v => P[v]); for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; if ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < 1e-9) return false; } return true; });
+    for (const [key, pf] of PF) {
+      const bd = bnd.get(key), b = {key, p: pf.p, mid: pf.mid, t: 0, req: 0, bw: BW, status: ''};
+      let tx = 0, ty = 0, V = 0;
+      for (const f of pf.F) { tx += f.hx; ty += f.hy; V += f.v; }
+      b.Wp = gam * (ns / 2 * Math.pow(D / (2 * Math.cos(Math.PI / ns)), 2) * Math.sin(2 * Math.PI / ns)) * zs0;
+      b.T = [tx, ty]; b.Vr = V; b.V = V + b.Wp; list.push(b);
+      if (!bd || bd.cnt !== 2) { b.status = 'pinch'; continue; }
+      const nx = bd.in.n[0] + bd.out.n[0], ny = bd.in.n[1] + bd.out.n[1], nl = Math.hypot(nx, ny);
+      b.d = [nx / nl, ny / nl];
+      b.wedge = 180 + Math.atan2(bd.in.a[0] * bd.out.a[1] - bd.in.a[1] * bd.out.a[0], bd.in.a[0] * bd.out.a[0] + bd.in.a[1] * bd.out.a[1]) * 180 / Math.PI;
+      b.Td = tx * b.d[0] + ty * b.d[1]; b.Tw = Math.abs(-tx * b.d[1] + ty * b.d[0]);
+      let mz = 0; for (const f of pf.F) mz += (f.hx * b.d[0] + f.hy * b.d[1]) * f.z;
+      b.zT = b.Td > 1e-6 ? mz / b.Td : z0;
+      if (b.Td < 3) { b.status = 'none'; continue; }
+      if (b.wedge < 100) { b.status = 'reentrant'; continue; }
+      // smallest depth that keeps the resultant inside the middle third of the base
+      const ok = t => { const r = resultant(b, t, 0); return r.x <= (4 * t - D) / 6; };
+      let lo = 0.6, hi = 6;
+      if (ok(lo)) hi = lo; else if (!ok(hi)) lo = hi; else for (let i = 0; i < 40; i++) { const mdl = (lo + hi) / 2; if (ok(mdl)) hi = mdl; else lo = mdl; }
+      b.req = b.t = hi;
+    }
+    // placement: stay clear of the bays, then of each other (the stronger buttress keeps its depth)
+    const rect = (b, t) => { const tx = -b.d[1] * b.bw / 2, ty = b.d[0] * b.bw / 2, x0 = b.p[0] + 0.3 * b.d[0], y0 = b.p[1] + 0.3 * b.d[1], x1 = b.p[0] + t * b.d[0], y1 = b.p[1] + t * b.d[1];
+      return [[x0 - tx, y0 - ty], [x1 - tx, y1 - ty], [x1 + tx, y1 + ty], [x0 + tx, y0 + ty]]; };
+    const hits = (b, t) => { for (let i = 1; i <= 8; i++) for (const u of [-0.5, 0, 0.5]) { const x = 0.45 + (t - 0.45) * i / 8;
+      if (inChain(b.p[0] + x * b.d[0] - u * b.bw * b.d[1], b.p[1] + x * b.d[1] + u * b.bw * b.d[0])) return true; } return false; };
+    const sat = (A, Bq) => { for (const R of [A, Bq]) for (let i = 0; i < 4; i++) { const ax = R[(i + 1) % 4][1] - R[i][1], ay = R[i][0] - R[(i + 1) % 4][0];
+      let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const p of A) { const s = p[0] * ax + p[1] * ay; a0 = Math.min(a0, s); a1 = Math.max(a1, s); } for (const p of Bq) { const s = p[0] * ax + p[1] * ay; b0 = Math.min(b0, s); b1 = Math.max(b1, s); }
+      if (a1 <= b0 + 1e-9 || b1 <= a0 + 1e-9) return false; } return true; };
+    const placed = [];
+    for (const b of list.filter(b => b.t > 0).sort((x, y) => y.Td - x.Td)) {
+      while (b.t >= 0.6 && (hits(b, b.t) || placed.some(o => sat(rect(b, b.t), rect(o, o.t))))) b.t -= 0.1;
+      if (b.t < 0.6) { b.t = 0; b.status = 'crowded'; continue; }
+      b.status = b.t < b.req - 1e-6 ? 'clipped' : 'ok'; placed.push(b);
+      const r = resultant(b, b.t, 0); b.xR = r.x; b.lim = (4 * b.t - D) / 6; b.Wb = r.Wb;
+      // stone: three stages with weathered set-backs and a pinnacle on the last one
+      const S = stages(b.t), tau = [-b.d[1], b.d[0]], Q = (x, z, sg) => [b.p[0] + x * b.d[0] + sg * BW / 2 * tau[0], b.p[1] + x * b.d[1] + sg * BW / 2 * tau[1], z];
+      const quad = (pts, o) => { const v = []; for (const sg of [-1, 1]) for (const [x, z] of pts) v.push(...Q(x, z, sg)); push('butt', v, HEX, 50 + o); };
+      for (let i = 0; i < S.z.length - 1; i++) if (S.z[i + 1] - S.z[i] > 1e-6) quad([[0, S.z[i]], [S.x[i], S.z[i]], [S.x[i + 1], S.z[i + 1]], [0, S.z[i + 1]]], S.z[i + 1]);
+      const pw = S.pw, x1 = S.t3, x0 = x1 - pw, v = [];
+      quad([[x0, S.h3], [x1, S.h3], [x1, S.h3 + 1.4], [x0, S.h3 + 1.4]], S.h3 + 1.4);
+      for (const [x, sg] of [[x0, -1], [x1, -1], [x1, 1], [x0, 1]]) v.push(b.p[0] + x * b.d[0] + sg * pw / 2 * tau[0], b.p[1] + x * b.d[1] + sg * pw / 2 * tau[1], S.h3 + 1.4);
+      v.push(b.p[0] + (x0 + x1) / 2 * b.d[0], b.p[1] + (x0 + x1) / 2 * b.d[1], S.h3 + 2.9);
+      push('butt', v, [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4, 0, 2, 1, 0, 3, 2], 50 + S.h3 + 3);
+    }
+    return list;
+  }
+  // outline of a buttress of depth t: outer face x(z) through three stages, heights from the vault
+  function stages(t) {
+    const h3 = z0 + sig + 0.6, h1 = 0.42 * h3, h2 = 0.74 * h3, t2 = 0.72 * t, t3 = 0.46 * t, pw = Math.min(0.5, t3);
+    const sl = Math.min(1.2, 0.8 * (h2 - h1) / (t - t2)), d1 = (t - t2) * sl, d2 = (t2 - t3) * sl;
+    return {h3, t3, pw, z: [0, h1, h1 + d1, h2, h2 + d2, h3, h3, h3 + (t3 - pw) * 1.1 + 0.02], x: [t, t, t2, t2, t3, t3, t3 - pw, 0.02]};
+  }
+  // where the resultant of thrust and weights crosses the level y (x measured from the pier axis along the buttress)
+  function resultant(b, t, y) {
+    const S = stages(t), BW = b.bw, dz = 0.05;
+    let W = 0, Mx = 0, Wb = 0;
+    const xo = z => { for (let i = 0; i < S.z.length - 1; i++) if (z <= S.z[i + 1] && S.z[i + 1] > S.z[i]) return S.x[i] + (z - S.z[i]) / (S.z[i + 1] - S.z[i]) * (S.x[i + 1] - S.x[i]); return 0; };
+    for (let z = y + dz / 2; z < S.z[7]; z += dz) { const x = xo(z), w = gam * BW * x * dz; W += w; Mx += w * x / 2; Wb += w; }
+    if (y < S.h3) { const wp = gam * S.pw * S.pw * (1.4 + 0.5); W += wp; Mx += wp * (S.t3 - S.pw / 2); Wb += wp; }
+    if (y < z0 + sig) W += b.Wp * (z0 + sig - y) / (z0 + sig);
+    if (y < b.zT) { W += b.Vr; Mx += b.Td * (b.zT - y); }
+    return {x: W > 0 ? Mx / W : 0, W, Wb};
+  }
   chain.forEach((qi, ci) => {
     const q = g.quads[qi], c = q.map(v => P[v]), K = keystone(c);
     // roles of the four edges: links to the chain neighbours stay open arches, the rest are walls
@@ -248,10 +326,31 @@ function buildChain(g, P, chain, prm) {
       cell(rK[j], fwd[j], isWall[j] ? ks : 0);
     }
     prism(ngon(ns, 1.7 * D, 1).map(w => [w[0] + K[0], w[1] + K[1]]), z0 + H - 0.62 * D, z0 + H + 0.5 * D, 'rib', 100 + H + 1);
+    // thrust of every half-rib as half of a three-hinged arch: H = (moment of its loads about the springing) / rise
+    // the six thrusts must cancel at the keystone: take the balanced set closest to the three-hinge values
+    let kx = 0, ky = 0, gxx = 0, gxy = 0, gyy = 0;
+    for (const r of rK) { const h = r.Wx / r.H; kx += h * r.e[0]; ky += h * r.e[1]; gxx += r.e[0] * r.e[0]; gxy += r.e[0] * r.e[1]; gyy += r.e[1] * r.e[1]; }
+    let kd = 0, kh = 0;
+    const det = gxx * gyy - gxy * gxy, lx = (gyy * kx - gxy * ky) / det, ly = (gxx * ky - gxy * kx) / det;
+    for (let j = 0; j < m; j++) {
+      const A = piers[j];
+      if (!PF.has(A.key)) PF.set(A.key, {p: A.p, mid: A.mid, F: []});
+      const F = PF.get(A.key).F, r = rK[j], h0 = r.Wx / r.H, h = Math.max(0, h0 - (r.e[0] * lx + r.e[1] * ly));
+      kd += Math.abs(h - h0); kh += h0;
+      F.push({hx: -h * r.e[0], hy: -h * r.e[1], z: z0, v: r.W});
+      for (const b of [fwd[j], bwd[j]]) { const hb = b.Wx / b.H; F.push({hx: -hb * b.e[0], hy: -hb * b.e[1], z: z0 + b.sig, v: b.W}); }
+    }
+    keyRes = Math.max(keyRes, kd / (kh || 1));
+    // outline of the chain: every edge not shared with another bay, with its outward normal
+    for (let i = 0; i < 4; i++) if (!link[i]) { const j = (i + 1) % 4, dx = c[j][0] - c[i][0], dy = c[j][1] - c[i][1], l = Math.hypot(dx, dy), e = {a: [dx / l, dy / l], n: [dy / l, -dx / l]};
+      for (const [k, io] of [['v' + q[i], 'out'], ['v' + q[j], 'in']]) { if (!bnd.has(k)) bnd.set(k, {cnt: 0}); const o = bnd.get(k); o[io] = e; o.cnt++; }
+      bnd.set('e' + ek(q[i], q[j]), {cnt: 2, in: e, out: e}); }
     plan.push({K, piers: piers.map(p => ({p: p.p, mid: p.mid})), role, sexpartite: m === 6});
   });
+  const butt = buttresses();
   for (const k in B) B[k].sort((x, y) => x.o - y.o);
-  return {B, plan, windows, H, sig, ztop, courses: zs.length - 1, ribMin, ribMax, angMin, angMax, piers: [...seen].filter(k => k[0] !== 's').length};
+  const line = b => { const pts = []; for (let y = stages(b.t).z[7] - 0.3; y >= 0; y -= 0.25) pts.push([resultant(b, b.t, y).x, y]); pts.push([resultant(b, b.t, 0).x, 0]); return pts; };
+  return {B, plan, windows, butt, keyRes, stages, line, H, sig, ztop, courses: zs.length - 1, ribMin, ribMax, angMin, angMax, piers: [...seen].filter(k => k[0] !== 's').length};
 }
 root.GC = {rng, makeGrid, canAdd, followChord, randomChain, buildChain, heights, keystone};
 })(typeof window !== 'undefined' ? window : globalThis);

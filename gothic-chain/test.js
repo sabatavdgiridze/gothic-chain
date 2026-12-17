@@ -17,6 +17,9 @@ for (const n of [2, 3, 4]) for (let seed = 1; seed <= 12; seed++) {
     const six = M.plan.every(p => p.sexpartite);
     // chain rule: consecutive quads share an edge, no other pair does
     let rule = true; chain.forEach((a, i) => chain.forEach((b, j) => { if (j > i) { const adj = g.adj[a].includes(b); if ((j === i + 1) !== adj) rule = false; } }));
+    for (const b of M.butt) { if (b.t > 0 && !(isFinite(b.xR) && b.t >= 0.6)) console.log('BUTT?', b); if (b.status === 'ok' && b.xR > b.lim + 1e-6) console.log('BUTT middle third', b.key, b.xR, b.lim); }
+    if (seed === 1 && n === 3 && it === 50) { const c = {}; for (const b of M.butt) c[b.status] = (c[b.status] || 0) + 1; const ok = M.butt.filter(b => b.t > 0);
+      console.log('buttresses', JSON.stringify(c), 'depth', Math.min(...ok.map(b => b.t)).toFixed(2), '-', Math.max(...ok.map(b => b.t)).toFixed(2), 'Td', Math.min(...ok.map(b => b.Td)).toFixed(0), '-', Math.max(...ok.map(b => b.Td)).toFixed(0), 'kN, largest keystone correction', (100 * M.keyRes).toFixed(0) + '%'); }
     worst = Math.max(worst, dt); total++;
     if (seed <= 2) console.log(`n=${n} seed=${seed} it=${it} quads=${g.quads.length} tris=${g.nTri} concave=${concave} ang=${amin.toFixed(0)}-${amax.toFixed(0)} edge=${emin.toFixed(1)}-${emax.toFixed(1)} chain=${chain.length} H=${M.H.toFixed(2)} sig=${M.sig.toFixed(2)} blocks=${nb} bricks=${M.B.web.length} ${dt}ms`);
     if (nan || zbad || !six || !rule || concave) console.log('PROBLEM', {n, seed, it, nan, zbad, six, rule, concave});

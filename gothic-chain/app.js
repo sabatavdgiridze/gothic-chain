@@ -2,12 +2,12 @@
 {
 const $ = id => document.getElementById(id);
 const prm = {D: 0.5, ns: 8, pierH: 5, tWeb: 0.2, course: 0.27, brick: 0.5, vouss: 0.42, drum: 0.42, camber: 0, tracery: 'auto'};
-const state = {seed: 4, n: 3, iters: 50, chain: [], mode: {pier: 'solid', rib: 'solid', web: 'solid', wall: 'solid', frame: 'solid'}, step: 1};
+const state = {seed: 4, n: 3, iters: 50, chain: [], mode: {pier: 'solid', rib: 'solid', web: 'solid', wall: 'solid', frame: 'solid', butt: 'solid'}, step: 1};
 const MAXLEN = 18, A = 15;
-const GR = ['pier', 'rib', 'web', 'wall', 'frame'];
-const GLABEL = {pier: 'Piers', rib: 'Ribs and arches', web: 'Vault bricks', wall: 'Walls over and under the windows', frame: 'Window tracery'};
-const COL = {pier: [0.80, 0.77, 0.70], rib: [0.70, 0.65, 0.57], web: [0.92, 0.87, 0.78], wall: [0.86, 0.83, 0.77], frame: [0.93, 0.91, 0.86]};
-const STAGE = {pier: [0, 0.18, 'Piers rise drum by drum'], rib: [0.18, 0.46, 'Ribs and arches close at the keystones'],
+const GR = ['pier', 'rib', 'web', 'wall', 'frame', 'butt'];
+const GLABEL = {pier: 'Piers', rib: 'Ribs and arches', web: 'Vault bricks', wall: 'Walls over and under the windows', frame: 'Window tracery', butt: 'Buttresses'};
+const COL = {pier: [0.80, 0.77, 0.70], rib: [0.70, 0.65, 0.57], web: [0.92, 0.87, 0.78], wall: [0.86, 0.83, 0.77], frame: [0.93, 0.91, 0.86], butt: [0.76, 0.72, 0.64]};
+const STAGE = {butt: [0.05, 0.18, 'Buttresses rise with the piers'], pier: [0, 0.18, 'Piers rise drum by drum'], rib: [0.18, 0.46, 'Ribs and arches close at the keystones'],
   web: [0.46, 0.9, 'Webs go up course by course'], wall: [0.9, 0.94, 'Walls over and under the windows'], frame: [0.94, 1, 'Tracery: main bars, then second order, then foils']};
 let grid, P, M, dirty = true, playing = false;
 
@@ -139,6 +139,7 @@ function figures() {
     ['Courses', M.courses + ' level courses per web']];
   if (n) rows.push(['Rib runs in plan', f(M.ribMin) + ' to ' + f(M.ribMax) + ' m'], ['Quad corners', f(M.angMin, 0) + '° to ' + f(M.angMax, 0) + '°'],
     ['Stone blocks', (M.B.pier.length + M.B.rib.length + M.B.wall.length).toLocaleString('en')], ['Vault bricks', M.B.web.length.toLocaleString('en')],
+    ['Buttresses', M.butt.filter(b => b.t > 0).length + ' built, ' + (M.butt.filter(b => b.t > 0).length ? Math.min(...M.butt.filter(b => b.t > 0).map(b => b.t)).toFixed(1) + ' to ' + Math.max(...M.butt.filter(b => b.t > 0).map(b => b.t)).toFixed(1) + ' m deep; ' : '') + M.butt.filter(b => b.t === 0).length + ' piers without'],
     ['Windows', Object.keys(M.windows).length ? Object.entries(M.windows).map(([k, c]) => c + ' × ' + TR.NAMES[k].toLowerCase()).join('; ') : 'none']);
   $('figs').innerHTML = rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
   $('gridInfo').textContent = 'At 0 the grid is the raw subdivision; each step pulls every quad towards its best-fitting square.';

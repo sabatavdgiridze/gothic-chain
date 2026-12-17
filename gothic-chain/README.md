@@ -7,6 +7,7 @@ Open `index.html`. Everything is generated in the browser; there is no build ste
 | `core.js` | Generator, no DOM: grid, chain rules, bay geometry. |
 | `tracery.js` | Bar tracery for a pointed opening, as lines and circular arcs. |
 | `tracery.html` | The tracery drawn flat, with a tangency check under each scheme. |
+| `buttress.html` | Plan of thrusts and buttresses, a section with the line of thrust, and a check table. |
 | `app.js` | three.js viewer and the plan editor. |
 | `test.js` | `node test.js` builds 72 grids and chains and checks them. |
 | `test-tracery.js` | `node test-tracery.js` builds 96 windows and checks every tangency. |
@@ -19,11 +20,13 @@ Open `index.html`. Everything is generated in the browser; there is no build ste
 
 4. **Windows.** Each wall arch gets bar tracery chosen by the clear width: a cusped lancet, two lancets under an oculus (after the Amiens north transept), or four lancets under three oculi (after the Amiens nave clerestory and the Sainte-Chapelle nave). A fourth scheme, two lancets under three circles, can be selected. Circles are placed first, tangent to the frame; the lancets are then lowered or steepened until they touch the circles.
 
+5. **Buttresses.** Each web course hands half its weight to each rib it spans. A half-rib is taken as half of a three-hinged arch, thrust = moment of its loads about the springing / rise, and the six thrusts of a bay are shifted by the least amounts that make them cancel at the keystone. Thrusts are summed per pier over every bay that shares it. The buttress stands on the bisector of the outward normals of the two walls at the pier, and its depth is the least that keeps the resultant of thrust, vault load and self-weight in the middle third of the base. Re-entrant corners narrower than 100 degrees get none; a buttress that would enter a bay or cross a stronger neighbour is shortened and flagged.
+
 `Rib` and the web cells are a port of `vault/geometry.py` from the sexpartite vault builder.
 
 ## Limits
 
 - Single storey: the floors, roof and stair of the ring hall are not carried over.
-- No thrust analysis.
+- The thrust model is a three-hinge estimate per rib, not a limit analysis: it gives one admissible set of thrusts, not the range. Wind, flying buttresses and the weight of a roof are not included.
 - Tracery is bars only: no glass, no mouldings. Foil counts and the cusping are my choices, not surveys.
 - The relaxation leaves the outline of the grid free.
